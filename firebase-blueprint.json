@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "User profile for donors and recipients",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "Firebase Auth UID" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "role": { "type": "string", "enum": ["donor", "recipient", "admin"] },
+        "organizationName": { "type": "string" },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "address": { "type": "string" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role"]
+    },
+    "Donation": {
+      "title": "Donation",
+      "description": "Food donation listing",
+      "type": "object",
+      "properties": {
+        "donorId": { "type": "string" },
+        "foodType": { "type": "string" },
+        "quantity": { "type": "string" },
+        "expiryDate": { "type": "string", "format": "date-time" },
+        "collectionInstructions": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "status": { "type": "string", "enum": ["available", "matched", "collected", "expired"] },
+        "location": {
+          "type": "object",
+          "properties": {
+            "lat": { "type": "number" },
+            "lng": { "type": "number" },
+            "address": { "type": "string" }
+          }
+        },
+        "aiAnalysis": {
+          "type": "object",
+          "properties": {
+            "detectedType": { "type": "string" },
+            "estimatedQuantity": { "type": "string" },
+            "freshnessScore": { "type": "number" }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["donorId", "foodType", "status"]
+    },
+    "Match": {
+      "title": "Match",
+      "description": "Connection between a donation and a recipient",
+      "type": "object",
+      "properties": {
+        "donationId": { "type": "string" },
+        "donorId": { "type": "string" },
+        "recipientId": { "type": "string" },
+        "status": { "type": "string", "enum": ["pending", "accepted", "completed", "cancelled"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["donationId", "donorId", "recipientId", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": { "schema": "User", "description": "User profiles" },
+    "/donations/{donationId}": { "schema": "Donation", "description": "Food donations" },
+    "/matches/{matchId}": { "schema": "Match", "description": "Donation matches" }
+  }
+}

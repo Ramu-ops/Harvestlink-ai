@@ -1,0 +1,8 @@
+{
+  "name": "HarvestLink AI",
+  "description": "An AI-powered platform connecting surplus food donors with NGOs and shelters to fight global food waste and hunger.",
+  "requestFramePermissions": [
+    "camera",
+    "geolocation"
+  ]
+}

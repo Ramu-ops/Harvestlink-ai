@@ -1,0 +1,83 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // Collection: users
+    // Document ID: userId (Auth UID)
+    // Fields: uid, email, displayName, role, organizationName, location, createdAt
+    
+    // Collection: donations
+    // Document ID: donationId
+    // Fields: donorId, foodType, quantity, expiryDate, collectionInstructions, imageUrl, status, location (lat, lng, address), aiAnalysis, createdAt
+    
+    // Collection: matches
+    // Document ID: matchId
+    // Fields: donationId, donorId, recipientId, status, createdAt
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+    
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.donorId;
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'email', 'role']) &&
+             data.uid is string &&
+             data.email is string &&
+             data.role in ['donor', 'recipient', 'admin'];
+    }
+
+    function isValidDonation(data) {
+      return data.keys().hasAll(['donorId', 'foodType', 'status']) &&
+             data.donorId == request.auth.uid &&
+             data.status in ['available', 'matched', 'collected', 'expired'];
+    }
+
+    function isValidMatch(data) {
+      return data.keys().hasAll(['donationId', 'donorId', 'recipientId', 'status']) &&
+             data.status in ['pending', 'accepted', 'completed', 'cancelled'];
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isAuthenticated();
+      allow create, update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /donations/{donationId} {
+      allow read: if isAuthenticated();
+      allow create: if isAuthenticated() && isValidDonation(request.resource.data);
+      allow update: if isAuthenticated() && (
+        (isDocOwner() && isValidDonation(request.resource.data)) ||
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status']))
+      );
+      allow delete: if isDocOwner();
+    }
+
+    match /matches/{matchId} {
+      allow read: if isAuthenticated() && (
+        request.auth.uid == resource.data.donorId || 
+        request.auth.uid == resource.data.recipientId
+      );
+      allow create: if isAuthenticated() && isValidMatch(request.resource.data);
+      allow update: if isAuthenticated() && (
+        request.auth.uid == resource.data.donorId || 
+        request.auth.uid == resource.data.recipientId
+      ) && isValidMatch(request.resource.data);
+    }
+  }
+}
